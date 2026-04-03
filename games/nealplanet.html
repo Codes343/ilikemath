@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Planet Size Comparison · GameVault</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪐</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #090b10; --surface: #0f1318; --border: #1e2830;
+    --accent: #00e5ff; --accent2: #ff3d6b;
+    --text: #e8edf5; --muted: #5a6a7a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; overflow:hidden; background: var(--bg); }
+
+  .topbar {
+    position: fixed; top:0; left:0; right:0; z-index:100;
+    height: 46px;
+    background: rgba(9,11,16,0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 12px; gap: 10px;
+  }
+  .back-btn {
+    width:34px; height:34px;
+    display:flex; align-items:center; justify-content:center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius:6px;
+    font-size:16px;
+    text-decoration:none; color:var(--text);
+    flex-shrink:0;
+    transition: border-color 0.2s;
+  }
+  .back-btn:hover { border-color: var(--accent); }
+  .game-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    flex:1;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .topbar-actions { display:flex; gap:6px; flex-shrink:0; }
+  .tb-btn {
+    width:34px; height:34px;
+    display:flex; align-items:center; justify-content:center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius:6px; font-size:15px;
+    cursor:pointer; transition: border-color 0.2s;
+    color:var(--text);
+  }
+  .tb-btn:hover { border-color: var(--accent); }
+
+  .game-wrap {
+    position: fixed;
+    top: 46px; bottom: 0; left: 0; right: 0;
+  }
+  .game-wrap iframe {
+    width:100%; height:100%;
+    border:none;
+    display:block;
+  }
+
+  /* Loading screen */
+  .loading {
+    position: absolute; inset:0;
+    background: var(--bg);
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    gap:16px; z-index:10;
+    transition: opacity 0.5s;
+  }
+  .loading.hidden { opacity:0; pointer-events:none; }
+  .load-emoji { font-size:52px; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+  .load-name {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:28px; letter-spacing:3px;
+    color:var(--accent);
+  }
+  .load-bar-wrap {
+    width:200px; height:3px;
+    background: var(--border); border-radius:999px; overflow:hidden;
+  }
+  .load-bar {
+    height:100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    animation: loadbar 1.5s ease-in-out infinite;
+    border-radius:999px;
+  }
+  @keyframes loadbar {
+    0%{width:0%;margin-left:0}
+    50%{width:70%;margin-left:0}
+    100%{width:0%;margin-left:100%}
+  }
+  .load-tip {
+    font-family:'Rajdhani',sans-serif;
+    font-size:13px; color:var(--muted); font-weight:600;
+    text-align:center; padding:0 20px; max-width:300px;
+  }
+
+  /* Error screen */
+  .error-screen {
+    display:none;
+    position:absolute; inset:0;
+    background: var(--bg);
+    flex-direction:column;
+    align-items:center; justify-content:center;
+    gap:12px; padding:20px; text-align:center;
+  }
+  .error-screen.show { display:flex; }
+  .err-icon { font-size:48px; }
+  .err-title {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:24px; letter-spacing:2px;
+    color:var(--accent2);
+  }
+  .err-msg { color:var(--muted); font-size:14px; font-weight:600; max-width:280px; line-height:1.5; }
+  .err-btn {
+    margin-top:8px;
+    padding:10px 24px;
+    background:var(--accent);
+    color:#000;
+    font-family:'Bebas Neue',sans-serif;
+    font-size:16px; letter-spacing:1px;
+    border:none; border-radius:8px;
+    cursor:pointer;
+    text-decoration:none; display:inline-block;
+  }
+
+  /* Controls hint */
+  .controls-toast {
+    position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+    background: rgba(0,229,255,0.12);
+    border: 1px solid var(--accent);
+    backdrop-filter:blur(8px);
+    border-radius:999px;
+    padding:8px 20px;
+    font-size:12px; font-weight:700;
+    color:var(--accent);
+    letter-spacing:0.5px;
+    white-space:nowrap;
+    z-index:200;
+    transition:opacity 0.5s;
+  }
+  .controls-toast.hidden { opacity:0; pointer-events:none; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="../index.html" class="back-btn">←</a>
+  <div class="game-title">🪐 Planet Size Comparison</div>
+  <div class="topbar-actions">
+    <div class="tb-btn" id="fullscreenBtn" title="Fullscreen">⛶</div>
+    <div class="tb-btn" id="reloadBtn" title="Reload">↺</div>
+  </div>
+</div>
+
+<div class="game-wrap">
+  <div class="loading" id="loadingScreen">
+    <div class="load-emoji">🪐</div>
+    <div class="load-name">Planet Size Comparison</div>
+    <div class="load-bar-wrap"><div class="load-bar"></div></div>
+    <div class="load-tip">Scroll through mind-blowing size scales</div>
+  </div>
+
+  <div class="error-screen" id="errorScreen">
+    <div class="err-icon">😵</div>
+    <div class="err-title">Game Unavailable</div>
+    <div class="err-msg">This game couldn't load. It may be blocked on your network. Try reloading or check back later.</div>
+    <a href="../index.html" class="err-btn">← Back to GameVault</a>
+  </div>
+
+  <iframe 
+    id="gameFrame"
+    src="https://neal.fun/size-of-space/"
+    allowfullscreen
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; gamepad"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-top-navigation-by-user-activation"
+  ></iframe>
+</div>
+
+<div class="controls-toast" id="controlsToast">📱 Scroll to zoom through the universe</div>
+
+<script>
+const frame = document.getElementById('gameFrame');
+const loading = document.getElementById('loadingScreen');
+const errorScreen = document.getElementById('errorScreen');
+const toast = document.getElementById('controlsToast');
+
+// Hide loading after iframe loads
+let loaded = false;
+frame.addEventListener('load', () => {
+  if (!loaded) {
+    loaded = true;
+    setTimeout(() => loading.classList.add('hidden'), 600);
+  }
+});
+
+// Show error if load takes too long or fails
+let errorTimer = setTimeout(() => {
+  if (!loaded) {
+    loading.classList.add('hidden');
+    errorScreen.classList.add('show');
+  }
+}, 12000);
+
+frame.addEventListener('load', () => clearTimeout(errorTimer));
+frame.addEventListener('error', () => {
+  clearTimeout(errorTimer);
+  loading.classList.add('hidden');
+  errorScreen.classList.add('show');
+});
+
+// Auto-hide controls toast
+setTimeout(() => toast.classList.add('hidden'), 4000);
+
+// Fullscreen
+document.getElementById('fullscreenBtn').addEventListener('click', () => {
+  const wrap = document.querySelector('.game-wrap');
+  if (document.fullscreenElement) {
+    document.exitFullscreen();
+  } else {
+    wrap.requestFullscreen().catch(()=>{});
+  }
+});
+
+// Reload
+document.getElementById('reloadBtn').addEventListener('click', () => {
+  loaded = false;
+  loading.classList.remove('hidden');
+  errorScreen.classList.remove('show');
+  frame.src = frame.src;
+  errorTimer = setTimeout(() => {
+    if (!loaded) {
+      loading.classList.add('hidden');
+      errorScreen.classList.add('show');
+    }
+  }, 12000);
+});
+</script>
+</body>
+</html>

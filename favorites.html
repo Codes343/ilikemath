@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Favorites · GameVault</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⭐</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #090b10; --surface: #0f1318; --surface2: #161c24; --border: #1e2830;
+    --accent: #00e5ff; --accent2: #ff3d6b; --gold: #ffd600;
+    --text: #e8edf5; --muted: #5a6a7a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Rajdhani',sans-serif; min-height:100vh; }
+  body::before {
+    content:''; position:fixed; inset:0;
+    background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.08) 2px,rgba(0,0,0,0.08) 4px);
+    pointer-events:none; z-index:9999;
+  }
+  .bg-grid {
+    position:fixed; inset:0;
+    background-image:linear-gradient(rgba(0,229,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.03) 1px,transparent 1px);
+    background-size:40px 40px; z-index:0;
+  }
+  header {
+    position:sticky; top:0; z-index:100;
+    background:rgba(9,11,16,0.92); backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border); padding:0 16px;
+  }
+  .header-inner {
+    max-width:1400px; margin:0 auto;
+    display:flex; align-items:center; height:58px; gap:12px;
+  }
+  .back-btn {
+    width:36px; height:36px; display:flex; align-items:center; justify-content:center;
+    background:var(--surface2); border:1px solid var(--border); border-radius:6px;
+    text-decoration:none; color:var(--text); font-size:18px;
+  }
+  .logo { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:2px; color:var(--accent); }
+  main { position:relative; z-index:1; max-width:1400px; margin:0 auto; padding:20px 16px 80px; }
+  .page-title {
+    font-family:'Bebas Neue',sans-serif; font-size:32px; letter-spacing:3px;
+    color:var(--gold); margin-bottom:6px;
+  }
+  .page-sub { color:var(--muted); font-size:14px; font-weight:600; margin-bottom:24px; }
+  .game-grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px;
+  }
+  .game-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    overflow:hidden; cursor:pointer; transition:all 0.25s; text-decoration:none; display:block;
+  }
+  .game-card:hover { border-color:var(--accent); transform:translateY(-3px); box-shadow:0 8px 24px rgba(0,0,0,0.4); }
+  .game-thumb {
+    width:100%; aspect-ratio:16/10; display:flex; align-items:center; justify-content:center; font-size:40px; position:relative;
+  }
+  .remove-btn {
+    position:absolute; top:6px; right:6px; width:24px; height:24px;
+    background:rgba(255,61,107,0.8); border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; color:#fff; opacity:0; transition:opacity 0.2s;
+    cursor:pointer; border:none;
+  }
+  .game-card:hover .remove-btn { opacity:1; }
+  .game-info { padding:10px; }
+  .game-name { font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .game-cat { font-size:11px; color:var(--muted); font-weight:600; margin-top:2px; }
+  .empty-state {
+    text-align:center; padding:64px 20px;
+    color:var(--muted);
+  }
+  .empty-icon { font-size:52px; display:block; margin-bottom:16px; }
+  .empty-title { font-family:'Bebas Neue',sans-serif; font-size:24px; color:var(--text); margin-bottom:8px; letter-spacing:2px; }
+  .empty-msg { font-size:14px; font-weight:600; line-height:1.5; }
+  .go-home {
+    display:inline-block; margin-top:20px;
+    padding:12px 28px; background:var(--accent); color:#000;
+    font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:1px;
+    border-radius:8px; text-decoration:none;
+  }
+  .bottom-nav {
+    position:fixed; bottom:0; left:0; right:0;
+    background:rgba(9,11,16,0.95); backdrop-filter:blur(12px);
+    border-top:1px solid var(--border); display:flex;
+    justify-content:space-around; padding:10px 0 max(10px,env(safe-area-inset-bottom));
+    z-index:100;
+  }
+  .nav-item { display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 16px; color:var(--muted); text-decoration:none; }
+  .nav-item.active, .nav-item:hover { color:var(--accent); }
+  .nav-icon { font-size:20px; }
+  .nav-label { font-size:10px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; }
+
+  .bg-blue{background:linear-gradient(135deg,#0a2a4a,#0d3d6b)}
+  .bg-red{background:linear-gradient(135deg,#3d0a0a,#6b0d0d)}
+  .bg-green{background:linear-gradient(135deg,#0a3d1a,#0d6b2a)}
+  .bg-purple{background:linear-gradient(135deg,#2a0a3d,#4a0d6b)}
+  .bg-orange{background:linear-gradient(135deg,#3d1a0a,#6b2d0d)}
+  .bg-teal{background:linear-gradient(135deg,#0a3d3d,#0d6b6b)}
+  .bg-pink{background:linear-gradient(135deg,#3d0a2a,#6b0d4a)}
+  .bg-yellow{background:linear-gradient(135deg,#2a2a0a,#4a4a0d)}
+  .bg-dark{background:linear-gradient(135deg,#111,#1a1a1a)}
+  .bg-navy{background:linear-gradient(135deg,#0a0a3d,#0d0d6b)}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<header>
+  <div class="header-inner">
+    <a href="index.html" class="back-btn">←</a>
+    <div class="logo">⭐ Favorites</div>
+  </div>
+</header>
+<main>
+  <div class="page-title">YOUR FAVORITES</div>
+  <div class="page-sub">Games you've starred — they'll be here waiting</div>
+  <div class="game-grid" id="favGrid"></div>
+  <div class="empty-state" id="emptyState" style="display:none">
+    <span class="empty-icon">⭐</span>
+    <div class="empty-title">No Favorites Yet</div>
+    <div class="empty-msg">Star games from the main page to save them here for quick access.</div>
+    <a href="index.html" class="go-home">Browse Games →</a>
+  </div>
+</main>
+<nav class="bottom-nav">
+  <a class="nav-item" href="index.html"><span class="nav-icon">🏠</span><span class="nav-label">Home</span></a>
+  <a class="nav-item" href="index.html"><span class="nav-icon">🔍</span><span class="nav-label">Search</span></a>
+  <a class="nav-item active" href="favorites.html"><span class="nav-icon">⭐</span><span class="nav-label">Favorites</span></a>
+  <div class="nav-item"><span class="nav-icon">⚙️</span><span class="nav-label">Settings</span></div>
+</nav>
+<script>
+const ALL_GAMES = [
+  {id:'polytrack',name:'Polytrack',cat:'racing',emoji:'🏎️',bg:'bg-blue',file:'games/polytrack.html'},
+  {id:'hillclimb',name:'Hill Climb Racing',cat:'racing',emoji:'🚗',bg:'bg-orange',file:'games/hillclimb.html'},
+  {id:'moto',name:'Moto X3M',cat:'racing',emoji:'🏍️',bg:'bg-red',file:'games/moto.html'},
+  {id:'drifthunters',name:'Drift Hunters',cat:'racing',emoji:'💨',bg:'bg-dark',file:'games/drifthunters.html'},
+  {id:'retrobowl',name:'Retro Bowl',cat:'sports',emoji:'🏈',bg:'bg-green',file:'games/retrobowl.html'},
+  {id:'retrobowlcollege',name:'Retro Bowl College',cat:'sports',emoji:'🏟️',bg:'bg-green',file:'games/retrobowlcollege.html'},
+  {id:'basketball',name:'Basketball Stars',cat:'sports',emoji:'🏀',bg:'bg-orange',file:'games/basketball.html'},
+  {id:'soccerlegends',name:'Soccer Legends',cat:'sports',emoji:'⚽',bg:'bg-blue',file:'games/soccerlegends.html'},
+  {id:'cookieclicker',name:'Cookie Clicker',cat:'clicker',emoji:'🍪',bg:'bg-yellow',file:'games/cookieclicker.html'},
+  {id:'2048',name:'2048',cat:'puzzle',emoji:'🔢',bg:'bg-yellow',file:'games/2048.html'},
+  {id:'wordle',name:'Wordle',cat:'puzzle',emoji:'📝',bg:'bg-green',file:'games/wordle.html'},
+  {id:'connections',name:'Connections',cat:'puzzle',emoji:'🔗',bg:'bg-purple',file:'games/connections.html'},
+  {id:'shellshockers',name:'Shell Shockers',cat:'action',emoji:'🥚',bg:'bg-red',file:'games/shellshockers.html'},
+  {id:'slither',name:'Slither.io',cat:'action',emoji:'🐍',bg:'bg-teal',file:'games/slither.html'},
+  {id:'agar',name:'Agar.io',cat:'action',emoji:'🔵',bg:'bg-blue',file:'games/agar.html'},
+  {id:'tetris',name:'Tetris',cat:'retro',emoji:'🧱',bg:'bg-blue',file:'games/tetris.html'},
+  {id:'flappy',name:'Flappy Bird',cat:'retro',emoji:'🐤',bg:'bg-yellow',file:'games/flappy.html'},
+  {id:'chess',name:'Chess',cat:'strategy',emoji:'♟️',bg:'bg-dark',file:'games/chess.html'},
+  {id:'minesweeper',name:'Minesweeper',cat:'strategy',emoji:'💣',bg:'bg-teal',file:'games/minesweeper.html'},
+  {id:'nealspend',name:'Spend Bill Gates $',cat:'fun',emoji:'💸',bg:'bg-green',file:'games/nealspend.html'},
+  {id:'nealplanet',name:'Planet Sizes',cat:'fun',emoji:'🪐',bg:'bg-navy',file:'games/nealplanet.html'},
+  {id:'drawthis',name:'Quick Draw!',cat:'fun',emoji:'🎨',bg:'bg-purple',file:'games/drawthis.html'},
+];
+
+const favs = JSON.parse(localStorage.getItem('gv_favorites') || '[]');
+const grid = document.getElementById('favGrid');
+const empty = document.getElementById('emptyState');
+
+const favGames = ALL_GAMES.filter(g => favs.includes(g.id));
+if (favGames.length === 0) {
+  empty.style.display = 'block';
+} else {
+  grid.innerHTML = favGames.map(g => `
+    <a class="game-card" href="${g.file}">
+      <div class="game-thumb ${g.bg}">
+        <span>${g.emoji}</span>
+        <button class="remove-btn" data-id="${g.id}" onclick="removeFav(event,'${g.id}')">✕</button>
+      </div>
+      <div class="game-info">
+        <div class="game-name">${g.name}</div>
+        <div class="game-cat">${g.cat}</div>
+      </div>
+    </a>
+  `).join('');
+}
+
+function removeFav(e, id) {
+  e.preventDefault(); e.stopPropagation();
+  const favs = JSON.parse(localStorage.getItem('gv_favorites') || '[]');
+  const newFavs = favs.filter(f => f !== id);
+  localStorage.setItem('gv_favorites', JSON.stringify(newFavs));
+  location.reload();
+}
+</script>
+</body>
+</html>
