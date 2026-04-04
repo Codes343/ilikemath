@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Loading...</title>
+<link rel="icon" href="../data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" id="pageFavicon">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--accent:#00e5ff;--accent2:#ff3d6b;--gold:#ffd600;--bg:#090b10;--border:#1e2830;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:#e8edf5;font-family:'Rajdhani',-apple-system,sans-serif;}
+.bar{position:fixed;top:0;left:0;right:0;height:40px;background:rgba(9,11,16,.97);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 10px;gap:6px;z-index:100;backdrop-filter:blur(10px);}
+.bar-logo{font-family:'Bebas Neue',Impact,sans-serif;font-size:16px;color:var(--accent);letter-spacing:1px;text-decoration:none;flex-shrink:0;}
+.bar-logo span{color:var(--accent2);}
+.game-title{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;color:#aaa;}
+.bar-btn{height:28px;padding:0 10px;background:#161c24;border:1px solid var(--border);border-radius:5px;color:#aaa;cursor:pointer;font-size:11px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:4px;transition:all .15s;flex-shrink:0;font-family:inherit;}
+.bar-btn:hover{border-color:var(--accent);color:var(--accent);}
+.bar-btn.danger:hover{border-color:var(--accent2);color:var(--accent2);}
+.bar-btn.gold:hover{border-color:var(--gold);color:var(--gold);}
+.frame-wrap{position:fixed;top:40px;bottom:0;left:0;right:0;}
+iframe{width:100%;height:100%;border:none;display:block;background:#000;}
+/* LOADING */
+.loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;transition:opacity .5s;}
+.loading.gone{opacity:0;pointer-events:none;}
+.ld-logo{font-family:'Bebas Neue',Impact,sans-serif;font-size:42px;letter-spacing:3px;color:var(--accent);text-shadow:0 0 40px rgba(0,229,255,.5);margin-bottom:6px;}
+.ld-logo span{color:var(--accent2);}
+.ld-name{font-size:16px;font-weight:700;color:#aaa;margin-bottom:28px;letter-spacing:1px;}
+.ld-bar-wrap{width:220px;height:4px;background:#1e2830;border-radius:2px;overflow:hidden;}
+.ld-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;border-radius:2px;transition:width .15s;}
+.ld-tip{margin-top:12px;font-size:11px;color:#3a4a5a;font-weight:600;text-align:center;max-width:240px;line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="loading" id="ld">
+  <div class="ld-logo">Game<span>Vault</span></div>
+  <div class="ld-name" id="ldName">Loading...</div>
+  <div class="ld-bar-wrap"><div class="ld-bar" id="ldBar"></div></div>
+  <div class="ld-tip" id="ldTip">Preparing your game...</div>
+</div>
+<div class="bar">
+  <a href="../index.html" class="bar-logo">GV<span>.</span></a>
+  <div class="game-title" id="barTitle">Loading...</div>
+  <div class="bar-btn danger" id="btnExit">✕ Exit</div>
+  <div class="bar-btn" id="btnReload">↺</div>
+  <div class="bar-btn gold" id="btnBlank">⬜</div>
+  <div class="bar-btn" id="btnFS">⛶</div>
+</div>
+<div class="frame-wrap">
+  <iframe id="gf"
+    allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;pointer-lock;gamepad"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-top-navigation-by-user-activation">
+  </iframe>
+</div>
+<script>
+const params  = new URLSearchParams(location.search);
+const src     = params.get('url') || '';
+const id      = params.get('id')  || '';
+
+// Mini game catalog for name/tip lookup (keyed by id)
+const GAME_DATA = {
+  polytrack:{name:'Polytrack',tip:'WASD · R restart · Custom cars!'},
+  slope:{name:'Slope',tip:'← → to steer'},
+  moto:{name:'Moto X3M',tip:'↑ Gas · ↓ Brake · ← → balance'},
+  driftboss:{name:'Drift Boss',tip:'Click to drift right'},
+  papasracer:{name:'Slope 2',tip:'← → steer'},
+  retrobowl:{name:'Retro Bowl',tip:'Swipe to pass · tap to run'},
+  basketball:{name:'Basketball Stars',tip:'WASD move · Space shoot'},
+  basketrandom:{name:'Basket Random',tip:'W = P1 · ↑ = P2 jump'},
+  soccerstar:{name:'Soccer Random',tip:'W / ↑ to jump · score!'},
+  ovo:{name:'OvO',tip:'← → · Space jump · ↓ slide · Shift dash'},
+  whg:{name:"World's Hardest Game",tip:'Arrows · collect coins · no touch blue'},
+  justfall:{name:'JustFall.lol',tip:'← → move · survive!'},
+  geometrydash:{name:'Geometry Dash',tip:'Tap / Space to jump'},
+  doodlejump:{name:'Doodle Jump',tip:'← → aim · shoot monsters'},
+  stickman:{name:'Stickman Hook',tip:'Tap and hold to swing!'},
+  getaway:{name:'Getaway Shootout',tip:'Q/E = P1 · ← → = P2'},
+  cookie:{name:'Cookie Clicker',tip:'Click the big cookie!'},
+  bitlife:{name:'BitLife',tip:'Tap choices to live your life'},
+  monkeymart:{name:'Monkey Mart',tip:'WASD to move your monkey'},
+  idledice:{name:'Idle Dice',tip:'Click to roll · idle away'},
+  '2048':{name:'2048',tip:'Swipe / arrows to slide · reach 2048!'},
+  wordle:{name:'Wordle',tip:'Type a 5-letter word · Enter'},
+  minesweeper:{name:'Minesweeper',tip:'Click reveal · right-click flag'},
+  connections:{name:'Connections',tip:'Tap 4 related words'},
+  typeshift:{name:'Mathler',tip:'Guess the hidden math equation'},
+  tetris:{name:'Tetris',tip:'← → move · ↑ rotate · Space hard drop'},
+  flappy:{name:'Flappy Bird',tip:'Tap to flap!'},
+  run3:{name:'Run 3',tip:'← → steer · Space jump'},
+  minecraft:{name:'Minecraft Classic',tip:'WASD move · mouse look · click build'},
+  snake:{name:'Snake',tip:'Arrows to turn'},
+  pacman:{name:'Pac-Man',tip:'Arrows move · eat dots · avoid ghosts'},
+  chess:{name:'Chess',tip:'Click piece then destination'},
+  checkers:{name:'Checkers',tip:'Click piece then where to jump'},
+  bloons:{name:'Bloons TD 5',tip:'Click to place towers'},
+  plink:{name:'Plink',tip:'Click to drop musical marbles'},
+};
+
+const info = GAME_DATA[id] || {};
+const gameName = info.name || decodeURIComponent(id || 'Game');
+const gameTip  = info.tip  || 'Controls shown in game';
+
+document.getElementById('ldName').textContent = gameName;
+document.getElementById('barTitle').textContent = gameName;
+document.getElementById('ldTip').textContent = gameTip;
+
+// Apply cloak if enabled
+try {
+  if (localStorage.getItem('gv_cloak') !== 'false') {
+    const cloakTitle = localStorage.getItem('gv_cloakfmt') || 'Google Classroom';
+    const cloakIcon  = localStorage.getItem('gv_cloakicon') || '';
+    document.title = cloakTitle;
+    if (cloakIcon) {
+      const lnk = document.getElementById('pageFavicon');
+      if (lnk) lnk.href = cloakIcon;
+    }
+  } else {
+    document.title = gameName + ' — GameVault';
+  }
+} catch(e) { document.title = gameName; }
+
+// Progress bar
+const bar = document.getElementById('ldBar');
+let prog = 0;
+const pi = setInterval(() => { prog = Math.min(prog + Math.random()*14, 88); bar.style.width=prog+'%'; }, 220);
+
+// Load iframe
+if (src) {
+  const f = document.getElementById('gf');
+  f.src = src;
+  f.onload = () => {
+    clearInterval(pi); bar.style.width='100%';
+    setTimeout(()=>document.getElementById('ld').classList.add('gone'), 600);
+  };
+  // Fallback reveal after 7s
+  setTimeout(()=>{ clearInterval(pi); bar.style.width='100%'; document.getElementById('ld').classList.add('gone'); }, 7000);
+}
+
+// Buttons
+document.getElementById('btnExit').addEventListener('click', ()=>history.back());
+document.getElementById('btnReload').addEventListener('click', ()=>{
+  const f=document.getElementById('gf'); f.src=f.src;
+  document.getElementById('ld').classList.remove('gone');
+  bar.style.width='0'; prog=0;
+});
+document.getElementById('btnFS').addEventListener('click', ()=>{
+  const el=document.querySelector('.frame-wrap');
+  (el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);
+});
+document.getElementById('btnBlank').addEventListener('click', ()=>{
+  const w=window.open('about:blank','_blank');
+  if(!w){alert('Allow popups');return;}
+  try{
+    const ct=localStorage.getItem('gv_cloakfmt')||'New Tab';
+    const ci=localStorage.getItem('gv_cloakicon')||'';
+    const cl=localStorage.getItem('gv_cloak')!=='false';
+    const title=cl?ct:'New Tab';
+    const favi=cl&&ci?`<link rel="icon" href="${ci}">`:'';
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>${title}</title>${favi}<style>*{margin:0;padding:0;box-sizing:border-box;}html,body{height:100%;overflow:hidden;background:#000;}.b{position:fixed;top:0;left:0;right:0;height:36px;background:rgba(0,0,0,.92);display:flex;align-items:center;padding:0 8px;gap:5px;z-index:99;border-bottom:1px solid #1a1a1a;font-family:sans-serif;}button{background:#1a1a1a;border:1px solid #2a2a2a;color:#aaa;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:11px;}button:hover{background:#2a2a2a;color:#fff;}.w{position:fixed;top:36px;bottom:0;left:0;right:0;}iframe{width:100%;height:100%;border:none;}</style></head><body><div class="b"><button onclick="window.close()">✕</button><button onclick="f.src=f.src">↺</button><button onclick="this.closest('.b').style.display='none'">Hide</button></div><div class="w"><iframe id="f" src="${src}" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;pointer-lock;gamepad" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-top-navigation-by-user-activation"></iframe></div></body></html>`);
+    w.document.close();
+  }catch(e){}
+});
+</script>
+</body>
+</html>

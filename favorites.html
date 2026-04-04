@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>Favorites — GameVault</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⭐</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#090b10;--surface:#0f1318;--s2:#161c24;--border:#1e2830;--accent:#00e5ff;--accent2:#ff3d6b;--gold:#ffd600;--text:#e8edf5;--muted:#5a6a7a;--glow:0 0 20px rgba(0,229,255,0.3);--glow2:0 0 20px rgba(255,61,107,0.3);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;overflow-x:hidden;}
+body.scanlines::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.07) 2px,rgba(0,0,0,0.07) 4px);pointer-events:none;z-index:9999;}
+.bg-grid{position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.03) 1px,transparent 1px);background-size:40px 40px;animation:gridDrift 20s linear infinite;z-index:0;}
+@keyframes gridDrift{0%{transform:translateY(0)}100%{transform:translateY(40px)}}
+header{position:sticky;top:0;z-index:100;background:rgba(9,11,16,0.95);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);}
+.hdr{max-width:1400px;margin:0 auto;display:flex;align-items:center;height:56px;padding:0 14px;gap:10px;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px;color:var(--accent);text-shadow:0 0 20px rgba(0,229,255,0.5);text-decoration:none;flex-shrink:0;}
+.logo span{color:var(--accent2);}
+.tab-clock{font-family:'Space Mono',monospace;font-size:12px;color:var(--accent);background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:5px 9px;letter-spacing:1px;white-space:nowrap;cursor:pointer;margin-left:auto;}
+.hbtn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:var(--s2);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:17px;transition:all .2s;text-decoration:none;flex-shrink:0;}
+.hbtn:hover{border-color:var(--accent);box-shadow:var(--glow);}
+main{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:20px 14px 88px;}
+.page-hdr{margin-bottom:20px;}
+.page-hdr h1{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:3px;color:var(--gold);}
+.page-hdr p{color:var(--muted);font-size:13px;font-weight:600;margin-top:4px;}
+.fav-count{color:var(--gold);}
+.empty-state{text-align:center;padding:72px 20px;}
+.empty-state .big{font-size:64px;display:block;margin-bottom:16px;}
+.empty-state h2{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;margin-bottom:10px;color:var(--muted);}
+.empty-state p{font-size:13px;font-weight:600;color:var(--muted);line-height:1.6;margin-bottom:20px;}
+.browse-btn{display:inline-block;padding:10px 24px;background:var(--accent);color:#000;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1px;text-decoration:none;font-weight:900;}
+.game-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;}
+@media(min-width:500px){.game-grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));}}
+.game-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;transition:transform .22s,border-color .22s,box-shadow .22s;display:flex;flex-direction:column;position:relative;border-color:rgba(255,214,0,.25);}
+.game-card:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.4),0 0 20px rgba(255,214,0,.2);}
+.game-card.isnew .game-name::after{content:'NEW';background:var(--gold);color:#000;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;margin-left:5px;vertical-align:middle;}
+.game-thumb{width:100%;aspect-ratio:16/10;position:relative;overflow:hidden;background:var(--s2);}
+.game-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s;}
+.game-card:hover .game-thumb img{transform:scale(1.05);}
+.thumb-fallback{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:38px;}
+.thumb-overlay{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s;display:flex;align-items:center;justify-content:center;}
+.game-card:hover .thumb-overlay{opacity:1;}
+.play-btn{width:40px;height:40px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 0 20px rgba(255,214,0,.7);color:#000;font-weight:900;}
+.fav-star{position:absolute;top:7px;right:7px;font-size:20px;cursor:pointer;z-index:10;transition:transform .15s;filter:drop-shadow(0 1px 4px rgba(0,0,0,.9));opacity:1;line-height:1;color:var(--gold);}
+.game-info{padding:9px 10px 10px;}
+.game-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px;}
+.game-meta{display:flex;align-items:center;justify-content:space-between;}
+.game-cat{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
+.open-choice{display:flex;border-top:1px solid var(--border);}
+.open-btn{flex:1;padding:7px 4px;font-size:10px;font-weight:700;text-align:center;cursor:pointer;color:var(--muted);transition:color .15s,background .15s;display:flex;align-items:center;justify-content:center;gap:3px;user-select:none;}
+.open-btn:hover{color:var(--gold);background:rgba(255,214,0,.05);}
+.open-btn.blank-btn:hover{color:var(--accent);background:rgba(0,229,255,.05);}
+.open-divider{width:1px;background:var(--border);flex-shrink:0;}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(9,11,16,.97);backdrop-filter:blur(14px);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:100;}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px 12px;color:var(--muted);text-decoration:none;transition:color .2s;-webkit-tap-highlight-color:transparent;}
+.nav-item.active,.nav-item:hover{color:var(--gold);}
+.nav-item:not(.active):hover{color:var(--accent);}
+.nav-icon{font-size:20px;}.nav-label{font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;}
+.bg-blue{background:linear-gradient(135deg,#0a2a4a,#0d3d6b);}
+.bg-red{background:linear-gradient(135deg,#3d0a0a,#6b0d0d);}
+.bg-green{background:linear-gradient(135deg,#0a3d1a,#0d6b2a);}
+.bg-purple{background:linear-gradient(135deg,#2a0a3d,#4a0d6b);}
+.bg-orange{background:linear-gradient(135deg,#3d1a0a,#6b2d0d);}
+.bg-teal{background:linear-gradient(135deg,#0a3d3d,#0d6b6b);}
+.bg-pink{background:linear-gradient(135deg,#3d0a2a,#6b0d4a);}
+.bg-yellow{background:linear-gradient(135deg,#2a2a0a,#4a4a0d);}
+.bg-dark{background:linear-gradient(135deg,#111,#1a1a1a);}
+.bg-navy{background:linear-gradient(135deg,#0a0a3d,#0d0d6b);}
+.bg-lime{background:linear-gradient(135deg,#1a3d0a,#2a6b0d);}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<header>
+  <div class="hdr">
+    <a href="index.html" class="logo">Game<span>Vault</span></a>
+    <div class="tab-clock" id="clockDisplay">00:00</div>
+    <a href="search.html" class="hbtn" title="Search" style="margin-left:8px">🔍</a>
+  </div>
+</header>
+<main>
+  <div class="page-hdr">
+    <h1>⭐ Favorites</h1>
+    <p>Your starred games · <span class="fav-count" id="favCount">0</span> saved</p>
+  </div>
+  <div id="emptyState" class="empty-state" style="display:none">
+    <span class="big">⭐</span>
+    <h2>No Favorites Yet</h2>
+    <p>Star any game to save it here.<br>Tap the ☆ on any game card to add it.</p>
+    <a href="index.html" class="browse-btn">Browse Games</a>
+  </div>
+  <div class="game-grid" id="favGrid"></div>
+</main>
+<nav class="bottom-nav">
+  <a class="nav-item" href="index.html"><span class="nav-icon">🏠</span><span class="nav-label">Home</span></a>
+  <a class="nav-item" href="search.html"><span class="nav-icon">🔍</span><span class="nav-label">Search</span></a>
+  <a class="nav-item active" href="favorites.html"><span class="nav-icon">⭐</span><span class="nav-label">Favs</span></a>
+  <div class="nav-item" id="navChat"><span class="nav-icon">💬</span><span class="nav-label">Chat</span></div>
+  <div class="nav-item" id="navSettings"><span class="nav-icon">⚙️</span><span class="nav-label">Settings</span></div>
+</nav>
+<script src="gamevault.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const favIds = S.favs;
+  const favGames = favIds.map(id => GAMES.find(g => g.id === id)).filter(Boolean);
+  const grid = document.getElementById('favGrid');
+  const empty = document.getElementById('emptyState');
+  const count = document.getElementById('favCount');
+
+  count.textContent = favGames.length;
+
+  if (favGames.length === 0) {
+    empty.style.display = 'block';
+    grid.style.display = 'none';
+  } else {
+    grid.innerHTML = favGames.map(g => cardHTML(g)).join('');
+  }
+
+  // Re-render on fav changes (star clicks handled by shared JS)
+  document.addEventListener('click', e => {
+    const star = e.target.closest('.fav-star');
+    if (!star) return;
+    // After shared handler runs, refresh
+    setTimeout(() => {
+      const newFavs = S.favs;
+      const newGames = newFavs.map(id => GAMES.find(g => g.id === id)).filter(Boolean);
+      count.textContent = newGames.length;
+      if (newGames.length === 0) {
+        empty.style.display = 'block';
+        grid.innerHTML = '';
+      } else {
+        grid.innerHTML = newGames.map(g => cardHTML(g)).join('');
+      }
+    }, 50);
+  });
+});
+</script>
+</body>
+</html>
